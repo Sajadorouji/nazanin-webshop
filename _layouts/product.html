@@ -1,0 +1,220 @@
+---
+layout: default
+---
+{% assign gallery = page.gallery %}
+{% if gallery == nil or gallery.size == 0 %}{% assign gallery = page.image | split: "," %}{% endif %}
+{% assign default_size = page.sizes | where: "default", true | first %}
+{% if default_size == nil %}{% assign default_size = page.sizes | last %}{% endif %}
+{% assign default_idx = 0 %}
+{% for s in page.sizes %}{% if s == default_size %}{% assign default_idx = forloop.index0 %}{% endif %}{% endfor %}
+
+<div class="breadcrumb"><a href="{{ '/#menu' | relative_url }}">&larr; Back to menu</a></div>
+
+<div class="product">
+
+  <!-- LEFT: sticky photo frame -->
+  <div class="media-col">
+    <div class="frame" id="frame" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Open photo gallery">
+      {% for img in gallery %}
+      <div class="ph{% if forloop.first %} on{% endif %}" data-idx="{{ forloop.index0 }}" style="background:{{ page.color }}">
+        <img src="{{ '/assets/images/' | append: img | relative_url }}" alt="{{ page.name }}" onerror="this.remove()">
+        <span class="fallback-emoji">{{ page.emoji }}</span>
+      </div>
+      {% endfor %}
+      {% if gallery.size > 1 %}
+      <button type="button" class="zoom-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>View gallery ({{ gallery.size }})</button>
+      {% endif %}
+    </div>
+    {% if gallery.size > 1 %}
+    <div class="thumbrow" id="thumbrow">
+      {% for img in gallery %}
+      <button type="button" class="{% if forloop.first %}on{% endif %}" data-idx="{{ forloop.index0 }}" style="background:{{ page.color }}">
+        <img src="{{ '/assets/images/' | append: img | relative_url }}" alt="" onerror="this.remove()">
+      </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- RIGHT: scrolling product info -->
+  <div class="info-col">
+    <h1 class="script">{{ page.name }}</h1>
+    <div class="price-row">
+      <span class="price" id="price">{% if default_size.price and default_size.price != "" %}{{ site.currency }}{{ default_size.price }}{% else %}<span class="ask">Ask us on Telegram</span>{% endif %}</span>
+      <span class="price-unit" id="priceUnit">{% if default_size.qty and default_size.qty != "" %}{{ default_size.qty }}{% endif %}</span>
+    </div>
+
+    {% if page.sizes.size > 1 %}
+    <div class="field">
+      <label class="lbl">Size</label>
+      <div class="size-toggle" id="sizeToggle">
+        {% for s in page.sizes %}
+        <button type="button"
+          class="{% if forloop.index0 == default_idx %}on{% endif %}"
+          data-price="{{ s.price }}"
+          data-currency="{{ site.currency }}"
+          data-qty="{{ s.qty }}">
+          <span class="t">{{ s.label }}</span>
+          <span class="s">{% if s.qty and s.qty != "" %}{{ s.qty }}{% if s.price and s.price != "" %} &middot; {% endif %}{% endif %}{% if s.price and s.price != "" %}{{ site.currency }}{{ s.price }}{% endif %}{% if s.qty == "" and s.price == "" %}Ask us on Telegram{% endif %}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if page.flavors and page.flavors.size > 0 %}
+    <div class="field">
+      <label class="lbl" for="flavour">Flavour</label>
+      <div class="select-wrap">
+        <select id="flavour">
+          {% for f in page.flavors %}<option>{{ f }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    {% endif %}
+
+    <p class="short-desc">{{ page.description }}</p>
+
+    <div class="order-row">
+      <a class="btn fill" href="{{ site.telegram }}" target="_blank" rel="noopener">Order on Telegram</a>
+      <a class="btn line" href="{{ site.instagram }}" target="_blank" rel="noopener">Ask a question</a>
+    </div>
+
+    <details class="more" open>
+      <summary>Description, ingredients &amp; allergies</summary>
+      <div class="more-body">
+        <h4>Description</h4>
+        <p>{{ page.full_description | default: page.description }}</p>
+
+        {% if page.ingredients and page.ingredients.size > 0 %}
+        <h4>Ingredients</h4>
+        <ul>{% for i in page.ingredients %}<li>{{ i }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if page.allergies and page.allergies.size > 0 %}
+        <h4>Allergies</h4>
+        <div class="tags">{% for a in page.allergies %}<span>{{ a }}</span>{% endfor %}</div>
+        {% endif %}
+
+        <h4>If you order today</h4>
+        <p>{% if page.delivery and page.delivery != "" %}{{ page.delivery }}{% else %}<span class="ask">Ask us on Telegram</span>{% endif %}</p>
+
+        {% if page.legacy_price != "" or page.legacy_note != "" %}
+        <h4>Previously listed</h4>
+        <p class="legacy">{{ page.legacy_price }}{% if page.legacy_price != "" and page.legacy_note != "" %} &middot; {% endif %}{{ page.legacy_note }}<br><em>Carried over from the old listing — replace the sizes and delivery info above with real numbers, then this line can be deleted from the product file.</em></p>
+        {% endif %}
+      </div>
+    </details>
+  </div>
+</div>
+
+{% assign others = site.products | where_exp: "p", "p.url != page.url" | sort: "order" %}
+{% if page.related and page.related.size > 0 %}
+  {% assign picks = others | where_exp: "p", "page.related contains p.name" %}
+{% else %}
+  {% assign picks = others | slice: 0, 3 %}
+{% endif %}
+
+{% if picks.size > 0 %}
+<div class="related">
+  <h2>You might also like</h2>
+  <div class="rel-grid">
+    {% for r in picks %}
+    <a class="rel-card" href="{{ r.url | relative_url }}">
+      <div class="rel-pic" style="background:{{ r.color }}">
+        <img src="{{ '/assets/images/' | append: r.image | relative_url }}" alt="{{ r.name }}" onerror="this.style.display='none'">
+        <span class="fallback-emoji">{{ r.emoji }}</span>
+      </div>
+      <div class="rel-body">
+        <h3>{{ r.name }}</h3>
+        <div class="rel-price">{% assign r_default = r.sizes | where: "default", true | first %}{% if r_default.price and r_default.price != "" %}from {{ site.currency }}{{ r_default.price }}{% else %}<span class="ask">Ask us on Telegram</span>{% endif %}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<dialog class="lb" id="lb" aria-label="Photo gallery">
+  <div class="lb-stage">
+    <button type="button" class="lb-x" id="lbX" aria-label="Close">&times;</button>
+    {% if gallery.size > 1 %}
+    <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">&lsaquo;</button>
+    {% endif %}
+    <div class="lb-img" id="lbImg"></div>
+    {% if gallery.size > 1 %}
+    <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Next photo">&rsaquo;</button>
+    <div class="lb-count" id="lbCount"></div>
+    {% endif %}
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var gallery = [
+    {% for img in gallery %}{ src: "{{ '/assets/images/' | append: img | relative_url }}", emoji: "{{ page.emoji }}", color: "{{ page.color }}" }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ];
+
+  var frame = document.getElementById('frame');
+  var thumbs = document.querySelectorAll('#thumbrow button');
+  var sizeBtns = document.querySelectorAll('#sizeToggle button');
+  var priceEl = document.getElementById('price');
+  var unitEl = document.getElementById('priceUnit');
+
+  function showImage(idx) {
+    document.querySelectorAll('.frame .ph').forEach(function (ph) {
+      ph.classList.toggle('on', ph.dataset.idx === String(idx));
+    });
+    thumbs.forEach(function (t) { t.classList.toggle('on', t.dataset.idx === String(idx)); });
+  }
+
+  thumbs.forEach(function (t) {
+    t.addEventListener('click', function () { showImage(t.dataset.idx); });
+  });
+
+  sizeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      sizeBtns.forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      var price = b.dataset.price, qty = b.dataset.qty, cur = b.dataset.currency;
+      priceEl.innerHTML = price ? (cur + price) : '<span class="ask">Ask us on Telegram</span>';
+      unitEl.textContent = qty || '';
+    });
+  });
+
+  // lightbox
+  var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbCount = document.getElementById('lbCount');
+  var idx = 0;
+  function paint() {
+    var g = gallery[idx];
+    lbImg.style.background = g.color;
+    lbImg.innerHTML = '<img src="' + g.src + '" alt="" onerror="this.remove()"><span class="lb-fallback">' + g.emoji + '</span>';
+    if (lbCount) lbCount.textContent = (idx + 1) + ' / ' + gallery.length;
+  }
+  function openAt(start) {
+    idx = start || 0;
+    paint();
+    document.documentElement.style.overflow = 'hidden';
+    lb.showModal();
+  }
+  frame.addEventListener('click', function () {
+    var current = document.querySelector('.frame .ph.on');
+    openAt(current ? parseInt(current.dataset.idx, 10) : 0);
+  });
+  frame.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); frame.click(); }
+  });
+  document.getElementById('lbX').addEventListener('click', function () { lb.close(); });
+  var lbPrev = document.getElementById('lbPrev'), lbNext = document.getElementById('lbNext');
+  if (lbPrev) lbPrev.addEventListener('click', function () { idx = (idx - 1 + gallery.length) % gallery.length; paint(); });
+  if (lbNext) lbNext.addEventListener('click', function () { idx = (idx + 1) % gallery.length; paint(); });
+  lb.addEventListener('click', function (e) { if (e.target === lb) lb.close(); });
+  lb.addEventListener('close', function () { document.documentElement.style.overflow = ''; });
+  document.addEventListener('keydown', function (e) {
+    if (!lb.open) return;
+    if (e.key === 'ArrowLeft' && lbPrev) lbPrev.click();
+    if (e.key === 'ArrowRight' && lbNext) lbNext.click();
+  });
+})();
+</script>

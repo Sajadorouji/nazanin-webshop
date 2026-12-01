@@ -10,6 +10,20 @@ url: ""
 
 instagram: https://instagram.com/naz_pettite_bakery
 telegram: https://t.me/naz_pettit_bakary
+currency: "€"
+
+# Each product gets its own page from the _products collection,
+# at /products/<filename>/ (e.g. _products/eclair.md -> /products/eclair/).
+collections:
+  products:
+    output: true
+    permalink: /products/:slug/
+defaults:
+  - scope:
+      path: ""
+      type: products
+    values:
+      layout: product
 
 exclude:
   - README.md
